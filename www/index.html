@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONNECTA</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050807;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:20px;background:#090f0c;
+ border-bottom:1px solid #163b27;
+ display:flex;justify-content:space-between;
+ align-items:center;
+}
+.logo{font-size:25px;font-weight:bold;color:#18e879}
+main{max-width:600px;margin:auto;padding:18px}
+.card{
+ background:#0c1510;border:1px solid #173c29;
+ padding:20px;border-radius:16px;margin:15px 0;
+}
+h2{color:#19e879}
+input,button{
+ width:100%;padding:14px;margin:7px 0;
+ border-radius:9px;border:1px solid #245238;
+ font-size:15px;
+}
+input{background:#111d16;color:white}
+button{
+ background:#12d96d;color:#001b0d;
+ font-weight:bold;border:0;cursor:pointer;
+}
+.secondary{background:#17251c;color:white}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#09110c;border-top:1px solid #17452a;
+ display:flex;justify-content:space-around;
+ padding:12px 3px;
+}
+nav button{width:auto;margin:0;padding:10px;
+ background:transparent;color:white;font-size:12px}
+nav button.active{color:#19e879}
+.page{display:none;padding-bottom:80px}
+.page.active{display:block}
+.message{
+ background:#10291b;padding:12px;
+ border-radius:12px;margin:10px 0;
+}
+.online{color:#18e879}
+.small{color:#91a89a;font-size:13px}
+.avatar{
+ width:45px;height:45px;border-radius:50%;
+ background:#164b2b;display:inline-flex;
+ align-items:center;justify-content:center;
+ margin-right:10px;font-size:20px;
+}
+#auth{max-width:450px;margin:50px auto;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">CONNECTA</div>
+ <span class="online">● ONLINE</span>
+</header>
+
+<section id="auth">
+ <div class="card">
+  <h2>Bem-vindo ao CONNECTA</h2>
+  <p class="small">Conecta-te ao mundo.</p>
+  <input id="name" placeholder="Teu nome">
+  <input id="email" placeholder="Teu email">
+  <input id="password" type="password" placeholder="Palavra-passe">
+  <button onclick="register()">CRIAR CONTA</button>
+  <button class="secondary" onclick="login()">ENTRAR</button>
+  <p id="error" class="small"></p>
+ </div>
+</section>
+
+<main id="app" style="display:none">
+
+ <section id="home" class="page active">
+  <h2>Início</h2>
+  <div class="card">
+   <h2>Olá, <span id="welcome"></span> 👋</h2>
+   <p>Bem-vindo à tua comunidade CONNECTA.</p>
+   <p class="online">● Estás conectado ao aplicativo</p>
+  </div>
+  <div class="card">
+   <h3>Comunidade</h3>
+   <p>Um espaço para aproximar amigos e colegas.</p>
+  </div>
+ </section>
+
+ <section id="chats" class="page">
+  <h2>Mensagens</h2>
+  <div class="card">
+   <input id="contact" placeholder="Nome do contacto">
+   <button onclick="openChat()">Abrir conversa</button>
+  </div>
+  <div id="chatbox" class="card" style="display:none">
+   <h3 id="chatname"></h3>
+   <div id="messages"></div>
+   <input id="msg" placeholder="Escreve uma mensagem...">
+   <button onclick="sendMessage()">ENVIAR</button>
+  </div>
+ </section>
+
+ <section id="groups" class="page">
+  <h2>Grupos</h2>
+  <div class="card">
+   <input id="groupname" placeholder="Nome do grupo">
+   <button onclick="createGroup()">CRIAR GRUPO</button>
+   <div id="grouplist"></div>
+  </div>
+ </section>
+
+ <section id="profile" class="page">
+  <h2>Meu perfil</h2>
+  <div class="card">
+   <div class="avatar">👤</div>
+   <h3 id="profilename"></h3>
+   <p id="profileemail" class="small"></p>
+   <label>Alterar fotografia:</label>
+   <input type="file" accept="image/*" onchange="photo(event)">
+   <img id="myphoto" style="width:100%;border-radius:12px;display:none">
+   <button class="secondary" onclick="logout()">SAIR DA CONTA</button>
+  </div>
+ </section>
+
+</main>
+
+<nav id="nav" style="display:none">
+ <button class="active" onclick="show('home',this)">⌂ Início</button>
+ <button onclick="show('chats',this)">✉ Mensagens</button>
+ <button onclick="show('groups',this)">◎ Grupos</button>
+ <button onclick="show('profile',this)">☻ Perfil</button>
+</nav>
+
+<script>
+const usersKey="connecta_users";
+let current=null, activeContact="";
+
+function users(){
+ return JSON.parse(localStorage.getItem(usersKey)||"[]");
+}
+function register(){
+ const n=document.getElementById("name").value.trim();
+ const e=document.getElementById("email").value.trim().toLowerCase();
+ const p=document.getElementById("password").value;
+ if(!n||!e||!p){error.textContent="Preenche todos os campos.";return}
+ if(users().some(u=>u.email===e)){
+  error.textContent="Esta conta já existe. Entra na tua conta.";return;
+ }
+ const all=users();
+ all.push({name:n,email:e,password:p});
+ localStorage.setItem(usersKey,JSON.stringify(all));
+ enter({name:n,email:e});
+}
+function login(){
+ const e=document.getElementById("email").value.trim().toLowerCase();
+ const p=document.getElementById("password").value;
+ const u=users().find(x=>x.email===e&&x.password===p);
+ if(!u){error.textContent="Email ou palavra-passe incorretos.";return}
+ enter(u);
+}
+function enter(u){
+ current=u;
+ localStorage.setItem("connecta_session",u.email);
+ auth.style.display="none";
+ app.style.display="block";
+ nav.style.display="flex";
+ welcome.textContent=u.name;
+ profilename.textContent=u.name;
+ profileemail.textContent=u.email;
+ loadGroups();
+}
+function show(id,btn){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ btn.classList.add("active");
+}
+function logout(){
+ localStorage.removeItem("connecta_session");
+ location.reload();
+}
+function openChat(){
+ activeContact=document.getElementById("contact").value.trim();
+ if(!activeContact)return alert("Escreve o nome do contacto.");
+ chatname.textContent="Conversa com "+activeContact;
+ chatbox.style.display="block";
+ loadMessages();
+}
+function messageKey(){
+ return "connecta_messages_"+current.email+"_"+activeContact;
+}
+function loadMessages(){
+ messages.innerHTML="";
+ const data=JSON.parse(localStorage.getItem(messageKey())||"[]");
+ data.forEach(m=>{
+  const d=document.createElement("div");
+  d.className="message";
+  d.textContent=m.name+": "+m.text;
+  messages.appendChild(d);
+ });
+}
+function sendMessage(){
+ const input=document.getElementById("msg");
+ const value=input.value.trim();
+ if(!value)return;
+ const data=JSON.parse(localStorage.getItem(messageKey())||"[]");
+ data.push({name:current.name,text:value});
+ localStorage.setItem(messageKey(),JSON.stringify(data));
+ input.value="";
+ loadMessages();
+}
+function createGroup(){
+ const v=groupname.value.trim();
+ if(!v)return;
+ const key="connecta_groups_"+current.email;
+ const data=JSON.parse(localStorage.getItem(key)||"[]");
+ data.push(v);
+ localStorage.setItem(key,JSON.stringify(data));
+ groupname.value="";
+ loadGroups();
+}
+function loadGroups(){
+ const data=JSON.parse(localStorage.getItem("connecta_groups_"+current.email)||"[]");
+ grouplist.innerHTML="";
+ data.forEach(g=>{
+  const d=document.createElement("div");
+  d.className="message";
+  d.textContent="👥 "+g;
+  grouplist.appendChild(d);
+ });
+}
+function photo(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  myphoto.src=reader.result;
+  myphoto.style.display="block";
+ };
+ reader.readAsDataURL(file);
+}
+const session=localStorage.getItem("connecta_session");
+if(session){
+ const u=users().find(x=>x.email===session);
+ if(u)enter(u);
+}
+</script>
+</body>
+</html>
